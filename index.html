@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Textile Cost Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f1ec;
+    --surface: #ffffff;
+    --surface2: #f9f7f3;
+    --border: #e2ddd4;
+    --border2: #cdc7bb;
+    --accent: #b8750e;
+    --accent2: #9a5f08;
+    --accent-soft: rgba(184,117,14,0.10);
+    --accent-glow: rgba(184,117,14,0.20);
+    --indigo: #3a5a8a;
+    --indigo-soft: rgba(58,90,138,0.12);
+    --text: #1e1a14;
+    --text2: #5c5445;
+    --text3: #9a8f7e;
+    --green: #2e7d52;
+    --green-soft: rgba(46,125,82,0.10);
+    --red: #a84332;
+    --red-soft: rgba(168,67,50,0.10);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Manrope', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Woven texture overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.018) 3px, rgba(0,0,0,0.018) 4px),
+      repeating-linear-gradient(90deg, transparent, transparent 3px, rgba(0,0,0,0.018) 3px, rgba(0,0,0,0.018) 4px);
+    pointer-events: none; z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* HEADER */
+  header {
+    padding: 36px 0 28px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+  }
+  .logo-area {}
+  h1 { font-family: 'DM Serif Display', serif; font-size: clamp(26px, 4vw, 40px); line-height: 1.1; color: var(--text); }
+  h1 em { color: var(--accent); font-style: normal; }
+  .subtitle { font-size: 13px; color: var(--text3); margin-top: 6px; }
+  .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 18px; border-radius: var(--radius-sm);
+    font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; transition: all .2s; text-decoration: none;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #a0650a; transform: translateY(-1px); box-shadow: 0 4px 18px var(--accent-glow); }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); border-color: var(--text3); }
+  .btn-danger { background: var(--red-soft); color: var(--red); border: 1px solid rgba(201,106,90,0.3); padding: 5px 10px; font-size: 12px; }
+  .btn-danger:hover { background: rgba(201,106,90,0.25); }
+  .btn-add { background: var(--green-soft); color: var(--green); border: 1px solid rgba(106,177,135,0.3); padding: 7px 14px; font-size: 12px; font-weight: 600; }
+  .btn-add:hover { background: rgba(106,177,135,0.22); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  /* BUSINESS TYPE SELECTOR */
+  .biz-section { margin-bottom: 30px; }
+  .section-label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); margin-bottom: 12px; }
+  .biz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .biz-card {
+    padding: 14px 16px; border-radius: var(--radius); cursor: pointer;
+    border: 1.5px solid var(--border); background: var(--surface);
+    transition: all .2s; display: flex; flex-direction: column; gap: 6px;
+    position: relative; overflow: hidden;
+  }
+  .biz-card:hover { border-color: var(--accent2); background: var(--surface2); }
+  .biz-card.active { border-color: var(--accent); background: var(--accent-soft); }
+  .biz-card.active::after { content: '✓'; position: absolute; top: 8px; right: 10px; font-size: 11px; color: var(--accent); font-weight: 700; }
+  .biz-icon { font-size: 22px; }
+  .biz-name { font-size: 12px; font-weight: 700; color: var(--text); }
+  .biz-desc { font-size: 10px; color: var(--text3); line-height: 1.4; }
+
+  /* MAIN LAYOUT */
+  .main-grid { display: grid; grid-template-columns: 1fr 340px; gap: 22px; align-items: start; }
+  @media(max-width: 800px) { .main-grid { grid-template-columns: 1fr; } }
+
+  /* CARD */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+  .card-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .card-title .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .card-body { padding: 18px 20px; }
+
+  /* PRODUCT INFO */
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media(max-width:500px) { .info-grid { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--text3); letter-spacing: .05em; text-transform: uppercase; }
+  .field input, .field select {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 500;
+    padding: 9px 12px; width: 100%; outline: none; transition: border-color .2s;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field select option { background: #ffffff; }
+  .field.full { grid-column: 1/-1; }
+
+  /* COST TABLE */
+  .cost-section { margin-bottom: 22px; }
+  .cost-section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: var(--surface2); border-radius: var(--radius-sm);
+    margin-bottom: 10px; cursor: pointer;
+  }
+  .cost-section-head:hover { background: #27241c; }
+  .csh-left { display: flex; align-items: center; gap: 10px; }
+  .csh-label { font-size: 12px; font-weight: 700; color: var(--text); }
+  .csh-total { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--accent); }
+  .csh-toggle { font-size: 16px; color: var(--text3); transition: transform .2s; }
+  .cost-section.collapsed .csh-toggle { transform: rotate(-90deg); }
+  .cost-section.collapsed .cost-rows { display: none; }
+
+  .cost-rows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .cost-row {
+    display: grid; grid-template-columns: 1fr 100px 90px 36px;
+    gap: 8px; align-items: center;
+    padding: 8px 12px; background: var(--surface2);
+    border-radius: var(--radius-sm); border: 1px solid var(--border);
+    transition: border-color .15s;
+  }
+  .cost-row:hover { border-color: var(--border2); }
+  .cost-row input {
+    background: transparent; border: none; color: var(--text);
+    font-family: 'Manrope', sans-serif; font-size: 12px; font-weight: 500;
+    outline: none; padding: 0; width: 100%;
+  }
+  .cost-row input::placeholder { color: var(--text3); }
+  .cost-row .num-inp {
+    font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+    text-align: right; color: var(--text);
+  }
+  .cost-row .row-total {
+    font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+    color: var(--accent); text-align: right; white-space: nowrap;
+  }
+  .unit-badge {
+    font-size: 10px; font-weight: 600; color: var(--text3);
+    background: var(--surface); border-radius: 3px; padding: 1px 4px;
+    display: inline-block; margin-right: 3px;
+  }
+
+  /* TOGGLE SWITCH */
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .switch-row label { font-size: 12px; font-weight: 600; color: var(--text2); }
+  .switch { position: relative; width: 34px; height: 18px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: var(--border2); border-radius: 999px; transition: .2s; }
+  .slider::before { content: ''; position: absolute; height: 12px; width: 12px; left: 3px; top: 3px; background: var(--text3); border-radius: 50%; transition: .2s; }
+  input:checked + .slider { background: var(--accent); }
+  input:checked + .slider::before { transform: translateX(16px); background: #fff; }
+
+  /* SUMMARY CARD */
+  .summary-card { position: sticky; top: 20px; }
+  .sum-row { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .sum-row:last-child { border-bottom: none; }
+  .sum-label { font-size: 12px; color: var(--text2); }
+  .sum-val { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; color: var(--text); }
+  .sum-total-row { background: var(--accent-soft); margin: 10px -20px -18px; padding: 16px 20px; border-top: 1px solid var(--accent); }
+  .sum-total-row .sum-label { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .sum-total-row .sum-val { font-size: 18px; color: var(--accent); }
+
+  .margin-slider-wrap { margin: 14px 0 6px; }
+  .margin-slider-head { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .margin-slider-head span { font-size: 12px; font-weight: 600; color: var(--text2); }
+  .margin-val { color: var(--accent); font-family: 'IBM Plex Mono', monospace; }
+  input[type=range] { width: 100%; -webkit-appearance: none; height: 4px; border-radius: 999px; background: var(--border2); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; background: var(--accent); border-radius: 50%; cursor: pointer; box-shadow: 0 0 0 3px var(--accent-soft); transition: box-shadow .2s; }
+  input[type=range]::-webkit-slider-thumb:hover { box-shadow: 0 0 0 6px var(--accent-glow); }
+
+  .gst-row { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; }
+  .gst-row label { font-size: 12px; font-weight: 600; color: var(--text2); flex: 1; }
+  .gst-row select { background: var(--surface2); border: 1px solid var(--border2); color: var(--text); font-family: 'Manrope',sans-serif; font-size: 12px; padding: 5px 8px; border-radius: var(--radius-sm); outline: none; }
+
+  /* BREAKDOWN BAR */
+  .breakdown { margin-top: 18px; }
+  .breakdown-bar { height: 8px; border-radius: 999px; background: var(--surface2); overflow: hidden; display: flex; margin-bottom: 10px; }
+  .bar-seg { height: 100%; transition: width .4s; }
+  .breakdown-legend { display: flex; flex-direction: column; gap: 5px; }
+  .legend-row { display: flex; align-items: center; justify-content: space-between; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+  .legend-label { font-size: 11px; color: var(--text3); flex: 1; margin-left: 7px; }
+  .legend-pct { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text2); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 30px; right: 30px; z-index: 100;
+    background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius);
+    padding: 12px 20px; font-size: 13px; font-weight: 600; color: var(--accent);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    transform: translateY(80px); opacity: 0; transition: all .3s;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* PRINT */
+  @media print {
+    body { background: #fff; color: #111; }
+    body::before { display: none; }
+    .header-actions, .biz-section, .btn-danger, .btn-add, .summary-card .btn, input[type=range] { display: none !important; }
+    .main-grid { grid-template-columns: 1fr 300px; }
+    .card, .cost-row { border-color: #ddd; background: #fafafa; }
+    .summary-card { position: static; }
+  }
+
+  /* Animations */
+  .fade-in { animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: none; } }
+
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+
+  /* Tag chip */
+  .chip { display: inline-flex; align-items: center; gap: 5px; background: var(--indigo-soft); border: 1px solid rgba(74,111,165,.3); color: var(--indigo); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; letter-spacing:.05em; text-transform: uppercase; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+  .empty-msg { text-align: center; padding: 20px; font-size: 12px; color: var(--text3); }
+
+  /* BRANDING */
+  .branding-block {
+    text-align: right;
+    border-right: 3px solid var(--accent);
+    padding-right: 16px;
+    flex-shrink: 0;
+  }
+  .branding-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: var(--accent);
+    line-height: 1.2;
+  }
+  .branding-firm {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text2);
+    letter-spacing: .04em;
+    margin-top: 2px;
+  }
+  .branding-phone {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-area">
+      <h1>Textile Cost <em>Calculator</em></h1>
+      <p class="subtitle">Dynamic costing for every segment of the textile industry</p>
+    </div>
+    <div class="branding-block">
+      <div class="branding-name">CA Akash Agarwal</div>
+      <div class="branding-firm">Maars &amp; Associates, Chartered Accountants</div>
+      <div class="branding-phone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4 2 2 0 0 1 3.6 1.22h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 8.79a16 16 0 0 0 6.29 6.29l.95-.95a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        +91-8799999935
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-ghost" onclick="resetAll()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        Reset
+      </button>
+      <button class="btn btn-ghost" onclick="window.print()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print
+      </button>
+      <button class="btn btn-primary" onclick="copyReport()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Report
+      </button>
+    </div>
+  </header>
+
+  <!-- BUSINESS TYPE SELECTOR -->
+  <div class="biz-section">
+    <div class="section-label">Select Your Business Type</div>
+    <div class="biz-grid" id="bizGrid"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-grid">
+
+    <!-- LEFT: CALCULATOR -->
+    <div>
+
+      <!-- Product Info -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head">
+          <div class="card-title"><div class="dot"></div>Product / Job Details</div>
+          <span class="chip" id="bizChip">All Types</span>
+        </div>
+        <div class="card-body">
+          <div class="info-grid">
+            <div class="field full">
+              <label>Product / Job Name</label>
+              <input type="text" id="productName" placeholder="e.g. 30s Combed Cotton Yarn, Grey Fabric 3/1 Twill…" oninput="updateCalc()">
+            </div>
+            <div class="field">
+              <label>Quantity</label>
+              <input type="number" id="qty" placeholder="0" value="100" min="0" oninput="updateCalc()">
+            </div>
+            <div class="field">
+              <label>Unit</label>
+              <select id="unit" onchange="updateCalc()">
+                <option value="kg">kg</option>
+                <option value="meter">Meter</option>
+                <option value="yard">Yard</option>
+                <option value="cone">Cone</option>
+                <option value="bobbin">Bobbin</option>
+                <option value="piece">Piece</option>
+                <option value="dozen">Dozen</option>
+                <option value="bundle">Bundle</option>
+                <option value="lot">Lot</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Currency</label>
+              <select id="currency" onchange="updateCalc()">
+                <option value="₹">₹ INR</option>
+                <option value="$">$ USD</option>
+                <option value="€">€ EUR</option>
+                <option value="£">£ GBP</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Date</label>
+              <input type="date" id="calcDate" oninput="updateCalc()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DYNAMIC COST SECTIONS -->
+      <div id="costSections"></div>
+
+      <!-- ADD CUSTOM SECTION -->
+      <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-add" onclick="addCustomSection()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13"><path d="M12 5v14M5 12h14"/></svg>
+          Add Custom Section
+        </button>
+        <button class="btn btn-ghost btn-sm" onclick="expandAll()">Expand All</button>
+        <button class="btn btn-ghost btn-sm" onclick="collapseAll()">Collapse All</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: SUMMARY -->
+    <div class="summary-card">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><div class="dot"></div>Cost Summary</div>
+        </div>
+        <div class="card-body">
+
+          <!-- Margin -->
+          <div class="margin-slider-wrap">
+            <div class="margin-slider-head">
+              <span>Profit Margin</span>
+              <span class="margin-val mono" id="marginDisplay">20%</span>
+            </div>
+            <input type="range" id="marginSlider" min="0" max="100" value="20" oninput="onMarginChange(this.value)">
+          </div>
+
+          <!-- GST -->
+          <div class="gst-row">
+            <label>GST / Tax Rate</label>
+            <select id="gstRate" onchange="updateCalc()">
+              <option value="0">0%</option>
+              <option value="5" selected>5%</option>
+              <option value="12">12%</option>
+              <option value="18">18%</option>
+              <option value="28">28%</option>
+            </select>
+          </div>
+
+          <div class="switch-row" style="margin-bottom:0; margin-top:4px;">
+            <label>Include GST in selling price?</label>
+            <label class="switch">
+              <input type="checkbox" id="gstInclude" onchange="updateCalc()">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <hr class="divider">
+
+          <div id="summaryRows"></div>
+
+          <hr class="divider" style="margin-top:0;">
+
+          <!-- Breakdown Bar -->
+          <div class="breakdown">
+            <div class="section-label" style="margin-bottom:8px;">Cost Breakdown</div>
+            <div class="breakdown-bar" id="breakdownBar"></div>
+            <div class="breakdown-legend" id="breakdownLegend"></div>
+          </div>
+
+          <hr class="divider">
+          <button class="btn btn-primary" style="width:100%; justify-content:center; margin-top:4px;" onclick="copyReport()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy Full Report
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+
+const BIZ_TYPES = [
+  {
+    id: 'yarn', icon: '🧶', name: 'Yarn Manufacturer',
+    desc: 'Spinning mills, yarn production',
+    sections: [
+      {
+        id: 'rawmat', label: 'Raw Material', color: '#e8a634',
+        items: [
+          { name: 'Cotton / Fibre', qty: 110, rate: 70 },
+          { name: 'Waste Adjustment', qty: 1, rate: 0 },
+        ]
+      },
+      {
+        id: 'processing', label: 'Processing Cost', color: '#6ab187',
+        items: [
+          { name: 'Blowroom & Carding', qty: 100, rate: 2.5 },
+          { name: 'Drawing & Combing', qty: 100, rate: 1.8 },
+          { name: 'Speed Frame', qty: 100, rate: 1.2 },
+          { name: 'Ring Frame', qty: 100, rate: 4.5 },
+          { name: 'Winding / Auto Coner', qty: 100, rate: 2.0 },
+        ]
+      },
+      {
+        id: 'utilities', label: 'Utilities & Overhead', color: '#4a6fa5',
+        items: [
+          { name: 'Electricity', qty: 100, rate: 3.5 },
+          { name: 'Water & Steam', qty: 100, rate: 0.8 },
+          { name: 'Packing & Cones', qty: 100, rate: 2.0 },
+        ]
+      },
+      {
+        id: 'labour', label: 'Labour & Admin', color: '#b07a5a',
+        items: [
+          { name: 'Direct Labour', qty: 100, rate: 5.0 },
+          { name: 'Supervisory / Admin', qty: 100, rate: 2.0 },
+        ]
+      },
+      {
+        id: 'finance', label: 'Finance & Logistics', color: '#9b6ba5',
+        items: [
+          { name: 'Interest / Finance Charges', qty: 100, rate: 1.5 },
+          { name: 'Transport / Freight', qty: 100, rate: 1.0 },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'grey', icon: '🪡', name: 'Grey Fabric Mfg.',
+    desc: 'Weaving, grey cloth production',
+    sections: [
+      {
+        id: 'rawmat', label: 'Yarn Cost', color: '#e8a634',
+        items: [
+          { name: 'Warp Yarn', qty: 60, rate: 120 },
+          { name: 'Weft Yarn', qty: 55, rate: 115 },
+        ]
+      },
+      {
+        id: 'sizing', label: 'Sizing & Preparation', color: '#6ab187',
+        items: [
+          { name: 'Sizing Material (Starch/PVA)', qty: 100, rate: 2.5 },
+          { name: 'Warping Charges', qty: 100, rate: 3.0 },
+          { name: 'Drawing-In Charges', qty: 100, rate: 1.5 },
+        ]
+      },
+      {
+        id: 'weaving', label: 'Weaving Cost', color: '#4a6fa5',
+        items: [
+          { name: 'Weaving Charges / Picks', qty: 100, rate: 8.0 },
+          { name: 'Loom Maintenance', qty: 100, rate: 1.0 },
+        ]
+      },
+      {
+        id: 'overhead', label: 'Overhead', color: '#b07a5a',
+        items: [
+          { name: 'Electricity', qty: 100, rate: 3.0 },
+          { name: 'Labour', qty: 100, rate: 4.0 },
+          { name: 'Packing', qty: 100, rate: 1.5 },
+        ]
+      },
+      {
+        id: 'finance', label: 'Finance & Logistics', color: '#9b6ba5',
+        items: [
+          { name: 'Interest / Finance', qty: 100, rate: 2.0 },
+          { name: 'Freight & Cartage', qty: 100, rate: 1.5 },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'jobwork', icon: '⚙️', name: 'Job Work Processor',
+    desc: 'Contract processing, conversion',
+    sections: [
+      {
+        id: 'input', label: 'Material Received (Client\'s)', color: '#e8a634',
+        items: [
+          { name: 'Fabric / Yarn Received', qty: 100, rate: 0, note: 'Client material — value only' },
+        ]
+      },
+      {
+        id: 'chemicals', label: 'Chemicals & Consumables', color: '#6ab187',
+        items: [
+          { name: 'Dyes / Chemicals Used', qty: 100, rate: 5.0 },
+          { name: 'Auxiliaries', qty: 100, rate: 2.0 },
+          { name: 'Water Treatment Chemicals', qty: 100, rate: 0.8 },
+        ]
+      },
+      {
+        id: 'processing', label: 'Processing Charges', color: '#4a6fa5',
+        items: [
+          { name: 'Process Labour', qty: 100, rate: 8.0 },
+          { name: 'Steam / Heat Charges', qty: 100, rate: 2.5 },
+          { name: 'Electricity', qty: 100, rate: 3.5 },
+        ]
+      },
+      {
+        id: 'overhead', label: 'Overhead & Admin', color: '#b07a5a',
+        items: [
+          { name: 'Machine Depreciation', qty: 100, rate: 2.0 },
+          { name: 'Admin & Overheads', qty: 100, rate: 1.5 },
+        ]
+      },
+      {
+        id: 'loss', label: 'Wastage / Loss Provision', color: '#c96a5a',
+        items: [
+          { name: 'Process Loss Provision', qty: 100, rate: 1.0 },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'trader', icon: '🏪', name: 'Fabric Trader',
+    desc: 'Buying & selling, trading',
+    sections: [
+      {
+        id: 'purchase', label: 'Purchase Cost', color: '#e8a634',
+        items: [
+          { name: 'Fabric Purchase Rate', qty: 100, rate: 80 },
+          { name: 'Freight Inward', qty: 100, rate: 1.5 },
+        ]
+      },
+      {
+        id: 'overhead', label: 'Operating Expenses', color: '#6ab187',
+        items: [
+          { name: 'Shop / Godown Rent', qty: 100, rate: 2.0 },
+          { name: 'Staff Salary', qty: 100, rate: 2.5 },
+          { name: 'Packing / Handling', qty: 100, rate: 1.0 },
+        ]
+      },
+      {
+        id: 'finance', label: 'Finance Cost', color: '#4a6fa5',
+        items: [
+          { name: 'Interest / CC Charges', qty: 100, rate: 2.5 },
+          { name: 'Commission / Brokerage', qty: 100, rate: 1.0 },
+        ]
+      },
+      {
+        id: 'misc', label: 'Misc. Expenses', color: '#b07a5a',
+        items: [
+          { name: 'Sampling / Quality Check', qty: 100, rate: 0.5 },
+          { name: 'Marketing / Travel', qty: 100, rate: 1.0 },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'dyeing', icon: '🎨', name: 'Dyeing Plant',
+    desc: 'Dyeing, bleaching, finishing',
+    sections: [
+      {
+        id: 'dyes', label: 'Dyes & Chemicals', color: '#e8a634',
+        items: [
+          { name: 'Dyes (Reactive/Disperse/Vat)', qty: 100, rate: 8.0 },
+          { name: 'Auxiliaries & Softener', qty: 100, rate: 3.5 },
+          { name: 'Acid / Alkali', qty: 100, rate: 1.5 },
+          { name: 'Salt / Soda Ash', qty: 100, rate: 2.0 },
+        ]
+      },
+      {
+        id: 'utilities', label: 'Utilities', color: '#6ab187',
+        items: [
+          { name: 'Steam (Boiler Cost)', qty: 100, rate: 4.0 },
+          { name: 'Electricity', qty: 100, rate: 3.5 },
+          { name: 'Water', qty: 100, rate: 1.0 },
+          { name: 'ETP (Effluent Treatment)', qty: 100, rate: 1.5 },
+        ]
+      },
+      {
+        id: 'labour', label: 'Labour', color: '#4a6fa5',
+        items: [
+          { name: 'Operator Labour', qty: 100, rate: 5.0 },
+          { name: 'Finishing Labour', qty: 100, rate: 3.0 },
+        ]
+      },
+      {
+        id: 'overhead', label: 'Overhead & Admin', color: '#b07a5a',
+        items: [
+          { name: 'Machine Depreciation', qty: 100, rate: 2.5 },
+          { name: 'Admin & Overheads', qty: 100, rate: 2.0 },
+          { name: 'Sampling & Lab Cost', qty: 100, rate: 0.8 },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'knitting', icon: '🧤', name: 'Knitting Unit',
+    desc: 'Circular / warp knitting fabric',
+    sections: [
+      {
+        id: 'yarn', label: 'Yarn Cost', color: '#e8a634',
+        items: [
+          { name: 'Yarn (Count-wise)', qty: 110, rate: 130 },
+        ]
+      },
+      {
+        id: 'knitting', label: 'Knitting Cost', color: '#6ab187',
+        items: [
+          { name: 'Machine Knitting Charges', qty: 100, rate: 5.0 },
+          { name: 'Needle / Cam Maintenance', qty: 100, rate: 1.0 },
+          { name: 'Electricity', qty: 100, rate: 2.5 },
+        ]
+      },
+      {
+        id: 'finishing', label: 'Finishing', color: '#4a6fa5',
+        items: [
+          { name: 'Compacting / Slitting', qty: 100, rate: 3.0 },
+          { name: 'Stenter Charges', qty: 100, rate: 2.0 },
+        ]
+      },
+      {
+        id: 'overhead', label: 'Overhead', color: '#b07a5a',
+        items: [
+          { name: 'Labour', qty: 100, rate: 4.0 },
+          { name: 'Packing & Transport', qty: 100, rate: 1.5 },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'garment', icon: '👔', name: 'Garment Mfg.',
+    desc: 'CMT, apparel, readymade',
+    sections: [
+      {
+        id: 'fabric', label: 'Fabric Cost', color: '#e8a634',
+        items: [
+          { name: 'Main Fabric', qty: 1.6, rate: 120 },
+          { name: 'Lining Fabric', qty: 0.5, rate: 60 },
+        ]
+      },
+      {
+        id: 'trim', label: 'Trims & Accessories', color: '#6ab187',
+        items: [
+          { name: 'Buttons / Zipper', qty: 1, rate: 8 },
+          { name: 'Thread', qty: 1, rate: 5 },
+          { name: 'Label / Hangtag / Barcode', qty: 1, rate: 3 },
+          { name: 'Interlining / Fusing', qty: 0.3, rate: 40 },
+        ]
+      },
+      {
+        id: 'cmt', label: 'CMT Charges', color: '#4a6fa5',
+        items: [
+          { name: 'Cutting Charges', qty: 1, rate: 15 },
+          { name: 'Stitching Charges', qty: 1, rate: 40 },
+          { name: 'Finishing / Ironing', qty: 1, rate: 10 },
+          { name: 'Washing / Laundry', qty: 1, rate: 12 },
+        ]
+      },
+      {
+        id: 'overhead', label: 'Overhead & Compliance', color: '#b07a5a',
+        items: [
+          { name: 'Packing (Poly/Box)', qty: 1, rate: 8 },
+          { name: 'Testing & Compliance', qty: 1, rate: 5 },
+          { name: 'Admin / Overheads', qty: 1, rate: 10 },
+        ]
+      },
+      {
+        id: 'logistics', label: 'Logistics', color: '#9b6ba5',
+        items: [
+          { name: 'Freight / Courier', qty: 1, rate: 12 },
+          { name: 'Custom / Duty (Export)', qty: 1, rate: 0 },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'embroidery', icon: '🌸', name: 'Embroidery / Print',
+    desc: 'Embroidery, screen / digital print',
+    sections: [
+      {
+        id: 'base', label: 'Base Fabric / Garment', color: '#e8a634',
+        items: [
+          { name: 'Fabric / Garment Cost', qty: 100, rate: 80 },
+        ]
+      },
+      {
+        id: 'design', label: 'Design & Setup', color: '#6ab187',
+        items: [
+          { name: 'Design / Artwork Charges', qty: 1, rate: 500 },
+          { name: 'Screen / Frame Setup', qty: 1, rate: 200 },
+        ]
+      },
+      {
+        id: 'emb', label: 'Embroidery / Printing', color: '#4a6fa5',
+        items: [
+          { name: 'Machine Charges (per 1000 stitches)', qty: 100, rate: 3.5 },
+          { name: 'Thread / Ink / Foil', qty: 100, rate: 2.0 },
+        ]
+      },
+      {
+        id: 'overhead', label: 'Labour & Overhead', color: '#b07a5a',
+        items: [
+          { name: 'Labour', qty: 100, rate: 4.0 },
+          { name: 'Electricity', qty: 100, rate: 1.5 },
+          { name: 'Overhead', qty: 100, rate: 1.0 },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'custom', icon: '✏️', name: 'Custom / Other',
+    desc: 'Build your own cost structure',
+    sections: [
+      {
+        id: 'rawmat', label: 'Raw Material', color: '#e8a634',
+        items: [{ name: 'Material 1', qty: 100, rate: 50 }]
+      },
+      {
+        id: 'processing', label: 'Processing Cost', color: '#6ab187',
+        items: [{ name: 'Process 1', qty: 100, rate: 10 }]
+      },
+      {
+        id: 'overhead', label: 'Overhead', color: '#4a6fa5',
+        items: [{ name: 'Overhead 1', qty: 100, rate: 5 }]
+      },
+    ]
+  },
+];
+
+// ── STATE ──────────────────────────────────────────────────────────────────────
+let state = {
+  bizId: 'yarn',
+  sections: [],
+  margin: 20,
+  gstRate: 5,
+  qty: 100,
+  unit: 'kg',
+  currency: '₹',
+};
+
+let sectionCounter = 0;
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+function init() {
+  document.getElementById('calcDate').value = new Date().toISOString().slice(0, 10);
+  renderBizGrid();
+  selectBiz('yarn');
+}
+
+function renderBizGrid() {
+  const grid = document.getElementById('bizGrid');
+  grid.innerHTML = BIZ_TYPES.map(b => `
+    <div class="biz-card ${state.bizId === b.id ? 'active' : ''}" onclick="selectBiz('${b.id}')" id="biz_${b.id}">
+      <div class="biz-icon">${b.icon}</div>
+      <div class="biz-name">${b.name}</div>
+      <div class="biz-desc">${b.desc}</div>
+    </div>
+  `).join('');
+}
+
+function selectBiz(id) {
+  state.bizId = id;
+  document.querySelectorAll('.biz-card').forEach(c => c.classList.remove('active'));
+  const card = document.getElementById('biz_' + id);
+  if (card) card.classList.add('active');
+  const biz = BIZ_TYPES.find(b => b.id === id);
+  document.getElementById('bizChip').textContent = biz ? biz.name : '';
+  // Deep copy sections
+  state.sections = JSON.parse(JSON.stringify(biz.sections)).map(s => ({ ...s, id: 'sec_' + (sectionCounter++), open: true }));
+  renderSections();
+  updateCalc();
+}
+
+// ── SECTIONS ──────────────────────────────────────────────────────────────────
+function renderSections() {
+  const container = document.getElementById('costSections');
+  container.innerHTML = '';
+  state.sections.forEach((sec, si) => {
+    container.appendChild(buildSectionEl(sec, si));
+  });
+}
+
+function buildSectionEl(sec, si) {
+  const div = document.createElement('div');
+  div.className = `card cost-section ${sec.open ? '' : 'collapsed'} fade-in`;
+  div.id = sec.id;
+  div.style.marginBottom = '14px';
+
+  const secTotal = sec.items.reduce((s, it) => s + (parseFloat(it.qty) || 0) * (parseFloat(it.rate) || 0), 0);
+  const cur = document.getElementById('currency')?.value || '₹';
+
+  div.innerHTML = `
+    <div class="cost-section-head" onclick="toggleSection('${sec.id}')">
+      <div class="csh-left">
+        <div style="width:10px;height:10px;border-radius:2px;background:${sec.color};flex-shrink:0;"></div>
+        <span class="csh-label">${sec.label}</span>
+        <span class="chip" style="background:rgba(0,0,0,0.3);">${sec.items.length} items</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="csh-total">${cur} ${formatNum(secTotal)}</span>
+        <span class="csh-toggle">▾</span>
+      </div>
+    </div>
+    <div class="cost-rows" style="padding:12px 16px 4px;" id="rows_${sec.id}">
+      <div style="display:grid;grid-template-columns:1fr 100px 90px 36px;gap:8px;padding:0 12px 6px;margin-bottom:2px;">
+        <span style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;">Item Name</span>
+        <span style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;text-align:right;">Qty</span>
+        <span style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;text-align:right;">Rate (${cur})</span>
+        <span></span>
+      </div>
+      ${sec.items.map((it, ii) => buildItemHTML(sec, si, it, ii, cur)).join('')}
+    </div>
+    <div style="padding:8px 16px 14px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-add" onclick="addItem('${sec.id}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="12"><path d="M12 5v14M5 12h14"/></svg>
+        Add Item
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="renameSection('${sec.id}')">✏️ Rename</button>
+      <button class="btn btn-danger" onclick="removeSection('${sec.id}')">✕ Remove Section</button>
+    </div>
+  `;
+  return div;
+}
+
+function buildItemHTML(sec, si, it, ii, cur) {
+  const total = (parseFloat(it.qty) || 0) * (parseFloat(it.rate) || 0);
+  return `
+    <div class="cost-row" id="item_${sec.id}_${ii}">
+      <input type="text" placeholder="Item name" value="${it.name}" oninput="updateItem('${sec.id}',${ii},'name',this.value)" />
+      <input type="number" class="num-inp" placeholder="0" value="${it.qty}" min="0" oninput="updateItem('${sec.id}',${ii},'qty',this.value)" />
+      <input type="number" class="num-inp" placeholder="0.00" value="${it.rate}" min="0" step="0.01" oninput="updateItem('${sec.id}',${ii},'rate',this.value)" />
+      <button class="btn btn-danger" style="padding:4px 6px; min-width:28px; justify-content:center;" onclick="removeItem('${sec.id}',${ii})">✕</button>
+    </div>
+  `;
+}
+
+function toggleSection(id) {
+  const sec = state.sections.find(s => s.id === id);
+  if (sec) sec.open = !sec.open;
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('collapsed');
+}
+
+function expandAll() { state.sections.forEach(s => { s.open = true; document.getElementById(s.id)?.classList.remove('collapsed'); }); }
+function collapseAll() { state.sections.forEach(s => { s.open = false; document.getElementById(s.id)?.classList.add('collapsed'); }); }
+
+function addItem(secId) {
+  const sec = state.sections.find(s => s.id === secId);
+  if (!sec) return;
+  sec.items.push({ name: 'New Item', qty: 100, rate: 0 });
+  refreshSection(sec);
+  updateCalc();
+}
+
+function removeItem(secId, ii) {
+  const sec = state.sections.find(s => s.id === secId);
+  if (!sec || sec.items.length <= 1) return;
+  sec.items.splice(ii, 1);
+  refreshSection(sec);
+  updateCalc();
+}
+
+function updateItem(secId, ii, field, val) {
+  const sec = state.sections.find(s => s.id === secId);
+  if (!sec || !sec.items[ii]) return;
+  sec.items[ii][field] = field === 'name' ? val : parseFloat(val) || 0;
+  updateCalc();
+  // Update section total in header
+  const secTotal = sec.items.reduce((s, it) => s + (parseFloat(it.qty) || 0) * (parseFloat(it.rate) || 0), 0);
+  const cur = document.getElementById('currency')?.value || '₹';
+  const totalEl = document.querySelector(`#${secId} .csh-total`);
+  if (totalEl) totalEl.textContent = `${cur} ${formatNum(secTotal)}`;
+  // Update chip
+  const chipEl = document.querySelector(`#${secId} .csh-left .chip`);
+  if (chipEl) chipEl.textContent = `${sec.items.length} items`;
+}
+
+function refreshSection(sec) {
+  const si = state.sections.indexOf(sec);
+  const oldEl = document.getElementById(sec.id);
+  if (oldEl) oldEl.replaceWith(buildSectionEl(sec, si));
+}
+
+function addCustomSection() {
+  const label = prompt('Enter section name:', 'New Section') || 'New Section';
+  const colors = ['#e8a634','#6ab187','#4a6fa5','#b07a5a','#9b6ba5','#c96a5a'];
+  const color = colors[state.sections.length % colors.length];
+  state.sections.push({
+    id: 'sec_' + (sectionCounter++),
+    label,
+    color,
+    items: [{ name: 'Item 1', qty: 100, rate: 0 }],
+    open: true,
+  });
+  const si = state.sections.length - 1;
+  const container = document.getElementById('costSections');
+  container.appendChild(buildSectionEl(state.sections[si], si));
+  updateCalc();
+}
+
+function removeSection(id) {
+  if (!confirm('Remove this section?')) return;
+  state.sections = state.sections.filter(s => s.id !== id);
+  document.getElementById(id)?.remove();
+  updateCalc();
+}
+
+function renameSection(id) {
+  const sec = state.sections.find(s => s.id === id);
+  if (!sec) return;
+  const label = prompt('Rename section:', sec.label);
+  if (!label) return;
+  sec.label = label;
+  const labelEl = document.querySelector(`#${id} .csh-label`);
+  if (labelEl) labelEl.textContent = label;
+}
+
+// ── CALC ──────────────────────────────────────────────────────────────────────
+function updateCalc() {
+  const cur = document.getElementById('currency')?.value || '₹';
+  const margin = parseFloat(document.getElementById('marginSlider')?.value) || 0;
+  const gstRate = parseFloat(document.getElementById('gstRate')?.value) || 0;
+  const gstInclude = document.getElementById('gstInclude')?.checked;
+
+  // Compute totals per section
+  const sectionTotals = state.sections.map(sec => ({
+    label: sec.label,
+    color: sec.color,
+    total: sec.items.reduce((s, it) => s + (parseFloat(it.qty) || 0) * (parseFloat(it.rate) || 0), 0),
+  }));
+
+  const totalCost = sectionTotals.reduce((s, st) => s + st.total, 0);
+  const profitAmt = totalCost * (margin / 100);
+  const sellingPrice = totalCost + profitAmt;
+  const gstAmt = gstInclude ? sellingPrice * (gstRate / 100) : 0;
+  const finalPrice = sellingPrice + gstAmt;
+
+  // Summary rows
+  const rows = document.getElementById('summaryRows');
+  const rowsHtml = [
+    ...sectionTotals.map(st => `
+      <div class="sum-row">
+        <div class="sum-label" style="display:flex;align-items:center;gap:6px;">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${st.color};flex-shrink:0;"></span>
+          ${st.label}
+        </div>
+        <div class="sum-val">${cur} ${formatNum(st.total)}</div>
+      </div>
+    `),
+    `<div class="sum-row"><div class="sum-label" style="font-weight:700;color:var(--text);">Total Cost</div><div class="sum-val" style="font-weight:700;">${cur} ${formatNum(totalCost)}</div></div>`,
+    `<div class="sum-row"><div class="sum-label">Profit (${margin}%)</div><div class="sum-val" style="color:var(--green);">+ ${cur} ${formatNum(profitAmt)}</div></div>`,
+    `<div class="sum-row"><div class="sum-label">Selling Price</div><div class="sum-val">${cur} ${formatNum(sellingPrice)}</div></div>`,
+    gstInclude ? `<div class="sum-row"><div class="sum-label">GST (${gstRate}%)</div><div class="sum-val" style="color:var(--text2);">+ ${cur} ${formatNum(gstAmt)}</div></div>` : '',
+    `<div class="sum-row sum-total-row"><div class="sum-label">Final Price</div><div class="sum-val">${cur} ${formatNum(finalPrice)}</div></div>`,
+  ].join('');
+  rows.innerHTML = rowsHtml;
+
+  // Breakdown bar
+  renderBreakdown(sectionTotals, totalCost, profitAmt, cur);
+}
+
+function renderBreakdown(sectionTotals, totalCost, profitAmt, cur) {
+  const all = [...sectionTotals, { label: 'Profit', color: '#6ab187', total: profitAmt }];
+  const grand = totalCost + profitAmt || 1;
+  const bar = document.getElementById('breakdownBar');
+  const legend = document.getElementById('breakdownLegend');
+  bar.innerHTML = all.filter(s => s.total > 0).map(s => `<div class="bar-seg" style="width:${(s.total/grand*100).toFixed(1)}%;background:${s.color};"></div>`).join('');
+  legend.innerHTML = all.filter(s => s.total > 0).map(s => `
+    <div class="legend-row">
+      <div class="legend-dot" style="background:${s.color};"></div>
+      <span class="legend-label">${s.label}</span>
+      <span class="legend-pct">${(s.total/grand*100).toFixed(1)}%</span>
+    </div>
+  `).join('');
+}
+
+function onMarginChange(val) {
+  document.getElementById('marginDisplay').textContent = val + '%';
+  updateCalc();
+}
+
+// ── UTILS ──────────────────────────────────────────────────────────────────────
+function formatNum(n) {
+  return (parseFloat(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function resetAll() {
+  if (!confirm('Reset all data?')) return;
+  selectBiz(state.bizId);
+  document.getElementById('productName').value = '';
+  document.getElementById('qty').value = 100;
+  document.getElementById('marginSlider').value = 20;
+  document.getElementById('marginDisplay').textContent = '20%';
+  document.getElementById('gstRate').value = 5;
+  document.getElementById('gstInclude').checked = false;
+  updateCalc();
+  showToast('Calculator reset!');
+}
+
+function copyReport() {
+  const cur = document.getElementById('currency')?.value || '₹';
+  const name = document.getElementById('productName')?.value || 'Product';
+  const date = document.getElementById('calcDate')?.value || '';
+  const biz = BIZ_TYPES.find(b => b.id === state.bizId);
+  const margin = parseFloat(document.getElementById('marginSlider')?.value) || 0;
+  const gstRate = parseFloat(document.getElementById('gstRate')?.value) || 0;
+  const gstInclude = document.getElementById('gstInclude')?.checked;
+
+  let report = `📊 TEXTILE COST REPORT\n`;
+  report += `${'─'.repeat(40)}\n`;
+  report += `Business: ${biz?.name || ''}\n`;
+  report += `Product : ${name}\n`;
+  report += `Date    : ${date}\n\n`;
+
+  let totalCost = 0;
+  state.sections.forEach(sec => {
+    const secTotal = sec.items.reduce((s, it) => s + (parseFloat(it.qty)||0)*(parseFloat(it.rate)||0), 0);
+    totalCost += secTotal;
+    report += `▸ ${sec.label}: ${cur} ${formatNum(secTotal)}\n`;
+    sec.items.forEach(it => {
+      const t = (parseFloat(it.qty)||0)*(parseFloat(it.rate)||0);
+      if (t > 0) report += `   · ${it.name}: ${cur} ${formatNum(t)}\n`;
+    });
+  });
+
+  const profitAmt = totalCost * (margin/100);
+  const sellingPrice = totalCost + profitAmt;
+  const gstAmt = gstInclude ? sellingPrice * (gstRate/100) : 0;
+  const finalPrice = sellingPrice + gstAmt;
+
+  report += `\n${'─'.repeat(40)}\n`;
+  report += `Total Cost    : ${cur} ${formatNum(totalCost)}\n`;
+  report += `Profit (${margin}%)  : ${cur} ${formatNum(profitAmt)}\n`;
+  report += `Selling Price : ${cur} ${formatNum(sellingPrice)}\n`;
+  if (gstInclude) report += `GST (${gstRate}%)     : ${cur} ${formatNum(gstAmt)}\n`;
+  report += `FINAL PRICE   : ${cur} ${formatNum(finalPrice)}\n`;
+  report += `${'─'.repeat(40)}\n`;
+  report += `Generated by Textile Cost Calculator\n`;
+
+  navigator.clipboard.writeText(report).then(() => showToast('Report copied!')).catch(() => showToast('Copy failed'));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── START ──────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
